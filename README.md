@@ -65,11 +65,4 @@ FilePilot_Project/
 - The current demo is designed for a practical demonstration, not high-volume public use.
 - Uploaded copies remain on the server workspace until cleared or removed by the host.
 
-## Viva quick revision
-- **What is Flask?** A lightweight Python web framework used to create web applications.
-- **What is SHA-256?** A cryptographic hash function that produces a 256-bit digest; identical file contents produce the same digest.
-- **Why use hashing for duplicates?** It compares file content rather than relying on filenames.
-- **What is pathlib?** A Python library for filesystem paths.
-- **What is a ZIP archive?** A compressed container that can hold multiple files and folders.
-- **Why is the app responsive?** CSS media queries adapt the layout to different screen widths.
-- **Does it delete original files?** No. It processes uploaded copies in its workspace.
+
