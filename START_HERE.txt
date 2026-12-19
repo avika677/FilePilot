@@ -1,0 +1,16 @@
+FILEPILOT — START HERE
+
+1. This ZIP contains the complete Python Flask project, PDF report and PPT.
+2. To run locally: install Python 3.10+, then run:
+   pip install -r requirements.txt
+   python app.py
+3. Open http://127.0.0.1:5000
+4. To show it on your phone from the same Wi-Fi, use your computer's LAN IP.
+5. To use it at college without your laptop, deploy the GitHub repository to a Python web host first.
+   README.md contains deployment steps.
+
+IMPORTANT:
+- The app has been packaged, but it has NOT been deployed to a public URL.
+- You must push it to GitHub and deploy it before you can open it from college.
+- Do not upload private or sensitive files to a public demo.
+- Add your name, roll number, college and department to the report cover before printing.
