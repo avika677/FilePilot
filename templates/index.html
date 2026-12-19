@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>FilePilot · Smart File Organizer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-icon">✦</span><span>FilePilot</span></a>
+    <span class="top-note">SMART FILE ORGANIZER</span>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow"><span class="pulse"></span> YOUR FILES, IN ORDER</div>
+      <h1>A clearer home<br>for your <em>digital life.</em></h1>
+      <p class="hero-copy">Upload files. FilePilot sorts them by type, checks for duplicates, and builds a neatly organized ZIP — without changing the originals on your device.</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+      <div class="folder folder-back">▤</div><div class="folder folder-front">✧</div>
+      <span class="spark s1">✦</span><span class="spark s2">·</span><span class="spark s3">✧</span>
+    </div>
+  </section>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="alerts">{% for category, message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+
+  <section class="stats">
+    <div class="stat-card"><span class="stat-label">FILES ANALYSED</span><strong>{{ records|length }}</strong><span class="stat-foot">in this workspace</span></div>
+    <div class="stat-card"><span class="stat-label">TOTAL SIZE</span><strong>{{ human_size(total) }}</strong><span class="stat-foot">uploaded file size</span></div>
+    <div class="stat-card"><span class="stat-label">DUPLICATE COPIES</span><strong>{{ duplicate_count }}</strong><span class="stat-foot">matched by SHA-256</span></div>
+    <div class="stat-card"><span class="stat-label">CATEGORIES</span><strong>{{ counts|length }}</strong><span class="stat-foot">file-type groups found</span></div>
+  </section>
+
+  <section class="main-grid">
+    <div class="panel upload-panel">
+      <div class="section-heading"><div><span class="eyebrow">01 / ADD FILES</span><h2>Drop in your files</h2></div><span class="step">↗</span></div>
+      <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data" id="uploadForm">
+        <label class="dropzone" id="dropzone">
+          <input type="file" name="files" id="fileInput" multiple>
+          <span class="upload-symbol">↑</span>
+          <strong>Choose files from your device</strong>
+          <span class="muted">Tap to browse · multiple files supported</span>
+          <span class="file-limit">Maximum 100 MB per upload request</span>
+          <span id="fileNames" class="file-names"></span>
+        </label>
+        <button class="button primary full" type="submit">Analyse my files <span>→</span></button>
+      </form>
+      <div class="privacy-note"><span>◈</span> Files are copied into a temporary project workspace. Your phone's originals are never moved or deleted.</div>
+    </div>
+
+    <div class="panel breakdown-panel">
+      <div class="section-heading"><div><span class="eyebrow">02 / OVERVIEW</span><h2>File breakdown</h2></div><span class="step">◫</span></div>
+      {% if counts %}
+        {% set palette = ['#9b8cff','#64c8b4','#f2b76b','#ef8f9b','#79a9e8','#b7cf7a','#a4a8b5'] %}
+        <div class="breakdown-list">
+        {% for category, count in counts|dictsort %}
+          <div class="break-row"><div class="break-meta"><span><i style="background:{{ palette[loop.index0 % 7] }}"></i>{{ category }}</span><b>{{ count }}</b></div>
+          <div class="bar"><span style="width:{{ (count / records|length * 100)|round(1) }}%;background:{{ palette[loop.index0 % 7] }}"></span></div></div>
+        {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state"><div class="empty-icon">▱</div><strong>Your breakdown will appear here</strong><span>Upload a few files to see their categories.</span></div>
+      {% endif %}
+      <a class="button secondary full download-link {% if not records %}disabled{% endif %}" href="{{ url_for('download_organized') }}">↓ Download organized ZIP</a>
+    </div>
+  </section>
+
+  <section class="panel file-panel">
+    <div class="section-heading"><div><span class="eyebrow">03 / YOUR WORKSPACE</span><h2>Analysed files <small>{{ records|length }}</small></h2></div>
+      {% if records %}<form action="{{ url_for('clear') }}" method="post" onsubmit="return confirm('Clear this FilePilot workspace? Your device originals will remain unchanged.');"><button class="text-button" type="submit">Clear workspace</button></form>{% endif %}
+    </div>
+    {% if records %}
+    <div class="table-wrap"><table><thead><tr><th>FILE NAME</th><th>TYPE</th><th>SIZE</th><th>SHA-256 CHECK</th></tr></thead><tbody>
+    {% for r in records %}
+      <tr><td><span class="file-dot">{{ r.name.rsplit('.',1)[-1][:3]|upper if '.' in r.name else 'FILE' }}</span><span class="filename">{{ r.name }}</span></td><td><span class="tag">{{ r.category }}</span></td><td>{{ r.size|filesize }}</td><td><span class="hash">{{ r.sha256[:12] }}…</span></td></tr>
+    {% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty-inline">Nothing here yet. Upload files to start your analysis.</div>{% endif %}
+  </section>
+
+  <section class="insights-grid">
+    <div class="panel insight-panel">
+      <div class="section-heading"><div><span class="eyebrow">04 / SMART CHECK</span><h2>Duplicate detection</h2></div><span class="insight-icon">⧉</span></div>
+      {% if duplicate_groups %}
+        <p class="insight-summary">{{ duplicate_groups|length }} group(s) contain identical file content.</p>
+        {% for group in duplicate_groups %}
+          <div class="duplicate-group"><span class="tag duplicate-tag">{{ group|length }} MATCHES</span>{% for item in group %}<div class="duplicate-name">{{ item.name }}</div>{% endfor %}</div>
+        {% endfor %}
+        <p class="tiny-note">Matching is based on SHA-256 content hashes, not just filenames.</p>
+      {% else %}<div class="empty-inline compact">No duplicate copies detected yet.</div>{% endif %}
+    </div>
+    <div class="panel insight-panel">
+      <div class="section-heading"><div><span class="eyebrow">05 / QUICK INSIGHT</span><h2>Largest files</h2></div><span class="insight-icon">↗</span></div>
+      {% if largest %}
+        {% for r in largest %}<div class="largest-row"><span class="largest-name">{{ r.name }}</span><b>{{ r.size|filesize }}</b></div>{% endfor %}
+      {% else %}<div class="empty-inline compact">Your largest files will show up here.</div>{% endif %}
+    </div>
+  </section>
+
+  <section class="panel activity-panel">
+    <div class="section-heading"><div><span class="eyebrow">06 / RECENT ACTIONS</span><h2>Activity log</h2></div><span class="step">◷</span></div>
+    {% if activity %}<div class="activity-list">{% for event in activity[:6] %}<div class="activity-item"><span class="activity-dot"></span><span>{{ event.message }}</span><time>{{ event.time }}</time></div>{% endfor %}</div>
+    {% else %}<div class="empty-inline compact">Your actions will be recorded here.</div>{% endif %}
+  </section>
+  <footer><span>FILEPILOT</span><span>Organize calmly. Keep control.</span><span>PYTHON · FLASK · SHA-256</span></footer>
+</div>
+<script>
+const input = document.getElementById('fileInput');
+const names = document.getElementById('fileNames');
+const zone = document.getElementById('dropzone');
+input.addEventListener('change', () => {
+  const files = [...input.files];
+  names.textContent = files.length ? files.length + ' file(s) selected · ' + files.slice(0,3).map(f=>f.name).join(', ') + (files.length>3?'…':'') : '';
+});
+['dragenter','dragover'].forEach(evt => zone.addEventListener(evt, e=>{e.preventDefault();zone.classList.add('dragging')}));
+['dragleave','drop'].forEach(evt => zone.addEventListener(evt, e=>{e.preventDefault();zone.classList.remove('dragging')}));
+</script>
+</body></html>
